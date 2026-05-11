@@ -1,0 +1,57 @@
+{
+  "entities": {
+    "Number": {
+      "title": "Temporary Number",
+      "description": "A temporary phone number available for receiving SMS",
+      "type": "object",
+      "properties": {
+        "phoneNumber": { "type": "string", "description": "The full phone number with country code" },
+        "country": { "type": "string", "description": "Display name of the country" },
+        "countryCode": { "type": "string", "description": "ISO 3166-1 alpha-2 country code" },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["phoneNumber", "country", "countryCode", "status", "createdAt"]
+    },
+    "Message": {
+      "title": "SMS Message",
+      "description": "An incoming SMS message received by a temporary number",
+      "type": "object",
+      "properties": {
+        "numberId": { "type": "string", "description": "ID of the temporary number" },
+        "from": { "type": "string", "description": "Simplified sender identifier (mask if needed)" },
+        "text": { "type": "string", "description": "The content of the message" },
+        "receivedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["numberId", "from", "text", "receivedAt"]
+    },
+    "BlogPost": {
+      "title": "Blog Post",
+      "description": "An article or post on the CLOSSY BLOG",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "author": { "type": "string" },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "category": { "type": "string" },
+        "imageUrl": { "type": "string" }
+      },
+      "required": ["title", "content", "author", "publishedAt"]
+    }
+  },
+  "firestore": {
+    "/numbers/{numberId}": {
+      "schema": "Number",
+      "description": "Collection of available temporary phone numbers"
+    },
+    "/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Collection of incoming SMS messages"
+    },
+    "/posts/{postId}": {
+      "schema": "BlogPost",
+      "description": "Collection of blog articles"
+    }
+  }
+}

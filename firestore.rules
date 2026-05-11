@@ -1,0 +1,82 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == "johnlincolnray@gmail.com" && request.auth.token.email_verified == true)
+      );
+    }
+
+    // Numbers Collection
+    match /numbers/{numberId} {
+      allow get, list: if true; // Publicly viewable
+      allow create, update, delete: if isAdmin();
+      
+      function isValidNumber(data) {
+        return data.phoneNumber is string && data.phoneNumber.size() <= 20
+            && data.country is string && data.country.size() <= 50
+            && data.countryCode is string && data.countryCode.size() == 2
+            && data.status in ['active', 'inactive']
+            && data.createdAt is timestamp;
+      }
+    }
+
+    // Messages Collection
+    match /messages/{messageId} {
+      allow get, list: if true; // Publicly viewable
+      // In a real app, only a server would write. For this demo, we allow signed-in users to "simulate" a message
+      // for a valid active number, to show the real-time feature.
+      allow create: if isSignedIn() && isValidMessage(incoming()) && exists(/databases/$(database)/documents/numbers/$(incoming().numberId));
+      allow update, delete: if isAdmin();
+
+      function isValidMessage(data) {
+        return data.numberId is string && data.numberId.size() <= 128
+            && data.from is string && data.from.size() <= 20
+            && data.text is string && data.text.size() <= 500
+            && data.receivedAt == request.time;
+      }
+    }
+
+    // Blog Posts Collection
+    match /posts/{postId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+      
+      function isValidPost(data) {
+        return data.title is string && data.title.size() <= 200
+            && data.content is string && data.content.size() <= 10000
+            && data.author is string && data.author.size() <= 100
+            && data.publishedAt == request.time;
+      }
+    }
+
+    // Admins Collection
+    match /admins/{userId} {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow write: if false; // Only manageable via console
+    }
+  }
+}
